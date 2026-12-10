@@ -1,6 +1,6 @@
-# Lemma Lite
+# İTÜ Vision Lab Assistant
 
-Lemma'nın en sade hâli. Dört iş yapar:
+İTÜ Vision Lab için sade bir araştırma asistanı. Dört iş yapar:
 
 - **Makale ekleme:** PDF yükle ya da arXiv kimliği yaz.
 - **Not ekleme:** makaleye, isteğe bağlı sayfa numarasıyla.

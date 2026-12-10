@@ -40,7 +40,7 @@ def create_app(settings: Settings | None = None, *, llm: Ollama | None = None, m
     conn = db.connect(s.data_dir)
     llm = llm or Ollama(s)
     mon = monitor or Monitor(load_machines(s.machines_file), s.monitor_interval)
-    web = http or httpx.Client(timeout=60, headers={"User-Agent": "lemma-lite"})
+    web = http or httpx.Client(timeout=60, headers={"User-Agent": "vision-lab-assistant"})
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -49,7 +49,7 @@ def create_app(settings: Settings | None = None, *, llm: Ollama | None = None, m
         yield
         mon.stop()
 
-    app = FastAPI(title="Lemma Lite", lifespan=lifespan)
+    app = FastAPI(title="İTÜ Vision Lab Assistant", lifespan=lifespan)
 
     @app.get("/")
     def index() -> FileResponse:
