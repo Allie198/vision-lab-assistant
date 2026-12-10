@@ -1,0 +1,11 @@
+# Copy to machines.toml. Without this file only the local machine is shown.
+# Remote hosts are read over SSH with a key (BatchMode, no password prompt).
+# Only a fixed read-only probe is run: nvidia-smi, free, df.
+
+[[machine]]
+name = "local"
+host = "local"
+
+# [[machine]]
+# name = "gpu1"
+# host = "monitor@gpu1.lab"

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lemma Lite</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --muted: #888; --accent: #3b6fd8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; }
+  header { display: flex; gap: 4px; padding: 10px 16px; border-bottom: 1px solid var(--line); align-items: center; }
+  header b { margin-right: 16px; }
+  header button { background: none; border: 0; padding: 6px 12px; border-radius: 6px; cursor: pointer; font: inherit; color: inherit; }
+  header button[aria-selected=true] { background: #8882; font-weight: 600; }
+  main { max-width: 920px; margin: 0 auto; padding: 20px 16px; }
+  section[hidden] { display: none; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  input, textarea { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  input[type=text], textarea { flex: 1; min-width: 200px; }
+  button.go { font: inherit; padding: 7px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; cursor: pointer; }
+  button.go:disabled { opacity: .5; }
+  button.link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font: inherit; }
+  .item { border-top: 1px solid var(--line); padding: 10px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .msg { margin: 8px 0; font-size: 14px; }
+  .err { color: #d33; }
+  .answer { white-space: pre-wrap; padding: 12px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); }
+  .free { color: #2a2; font-weight: 600; }
+  .down { color: #d33; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header role="tablist">
+  <b>Lemma Lite</b>
+  <button role="tab" data-tab="library" aria-selected="true">Kütüphane</button>
+  <button role="tab" data-tab="ask" aria-selected="false">Sor</button>
+  <button role="tab" data-tab="machines" aria-selected="false">Makineler</button>
+</header>
+<main>
+  <section id="library">
+    <form id="arxiv-form">
+      <input type="text" name="arxiv_id" placeholder="arXiv kimliği, ör. 1706.03762" required>
+      <button class="go">arXiv'den ekle</button>
+    </form>
+    <form id="upload-form">
+      <input type="file" name="file" accept="application/pdf" required>
+      <input type="text" name="title" placeholder="Başlık (boşsa dosya adı)">
+      <button class="go">PDF yükle</button>
+    </form>
+    <div id="lib-msg" class="msg" role="status"></div>
+    <div id="papers"></div>
+    <div id="paper" hidden></div>
+  </section>
+
+  <section id="ask" hidden>
+    <form id="ask-form">
+      <input type="text" name="question" placeholder="Kütüphaneye bir soru sor" required>
+      <button class="go">Sor</button>
+    </form>
+    <div id="ask-msg" class="msg" role="status"></div>
+    <div id="answer"></div>
+    <div id="sources"></div>
+  </section>
+
+  <section id="machines" hidden>
+    <p class="muted">Her 30 saniyede bir okunur. Boş GPU: kullanım %5'in, bellek 1 GB'ın altında.</p>
+    <div id="machine-list"></div>
+  </section>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const gb = (b) => b == null ? "-" : (b / 1e9).toFixed(0) + " GB";
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || ("Hata " + r.status));
+  return body;
+}
+function say(target, text, isErr) { const t = $(target); t.textContent = text; t.className = "msg" + (isErr ? " err" : ""); }
+
+document.querySelectorAll("[role=tab]").forEach((b) => b.onclick = () => {
+  document.querySelectorAll("[role=tab]").forEach((x) => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("main > section").forEach((s) => s.hidden = s.id !== b.dataset.tab);
+  if (b.dataset.tab === "machines") loadMachines();
+});
+
+async function loadPapers() {
+  const list = await api("/api/papers");
+  const box = $("#papers"); box.replaceChildren();
+  if (!list.length) box.append(el("p", "Kütüphane boş. Yukarıdan bir makale ekle.", "muted"));
+  for (const p of list) {
+    const row = el("div", null, "item");
+    const open = el("button", p.title, "link"); open.onclick = () => openPaper(p.id);
+    row.append(open, el("div", [p.authors, p.arxiv_id && "arXiv " + p.arxiv_id, p.pages + " sayfa", p.notes + " not"].filter(Boolean).join(", "), "muted"));
+    box.append(row);
+  }
+}
+
+async function openPaper(id) {
+  const p = await api("/api/papers/" + id);
+  const box = $("#paper"); box.replaceChildren(); box.hidden = false; $("#papers").hidden = true;
+  const back = el("button", "Listeye dön", "link"); back.onclick = () => { box.hidden = true; $("#papers").hidden = false; loadPapers(); };
+  box.append(back, el("h2", p.title), el("p", p.authors, "muted"));
+  if (p.abstract) box.append(el("p", p.abstract));
+  const form = el("form");
+  const body = el("textarea"); body.name = "body"; body.placeholder = "Not ekle"; body.required = true; body.rows = 2;
+  const page = el("input"); page.type = "number"; page.min = 1; page.placeholder = "Sayfa"; page.style.width = "90px";
+  form.append(body, page, el("button", "Notu kaydet", "go"));
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api(`/api/papers/${id}/notes`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: body.value, page: page.value ? Number(page.value) : null }) });
+      openPaper(id);
+    } catch (err) { say("#lib-msg", err.message, true); }
+  };
+  box.append(el("h3", "Notlar"), form);
+  if (!p.notes.length) box.append(el("p", "Henüz not yok.", "muted"));
+  for (const n of p.notes) {
+    const row = el("div", null, "item");
+    const del = el("button", "Sil", "link"); del.onclick = async () => { await api("/api/notes/" + n.id, { method: "DELETE" }); openPaper(id); };
+    row.append(el("div", n.body), el("span", (n.page ? "s. " + n.page + ", " : "") + n.created_at + " ", "muted"), del);
+    box.append(row);
+  }
+}
+
+$("#arxiv-form").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; f.querySelector("button").disabled = true;
+  say("#lib-msg", "arXiv'den indiriliyor ve indeksleniyor…");
+  try {
+    const r = await api("/api/papers/arxiv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ arxiv_id: f.arxiv_id.value }) });
+    say("#lib-msg", addedText(r)); f.reset(); loadPapers();
+  } catch (err) { say("#lib-msg", err.message, true); }
+  f.querySelector("button").disabled = false;
+};
+$("#upload-form").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; f.querySelector("button").disabled = true;
+  say("#lib-msg", "PDF okunuyor ve indeksleniyor…");
+  try {
+    const r = await api("/api/papers/upload", { method: "POST", body: new FormData(f) });
+    say("#lib-msg", addedText(r)); f.reset(); loadPapers();
+  } catch (err) { say("#lib-msg", err.message, true); }
+  f.querySelector("button").disabled = false;
+};
+function addedText(r) {
+  if (r.no_text) return `"${r.title}" eklendi, ama PDF'te metin yok (taranmış olabilir). Aramada çıkmaz.`;
+  const miss = r.chunks - r.embedded;
+  return `"${r.title}" eklendi: ${r.pages} sayfa, ${r.chunks} parça.` + (miss ? ` Model kapalıydı, ${miss} parça sadece kelime aramasında. Model açılınca /api/reindex çalıştır.` : "");
+}
+
+$("#ask-form").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target; f.querySelector("button").disabled = true;
+  $("#answer").replaceChildren(); $("#sources").replaceChildren(); say("#ask-msg", "Yerel model düşünüyor…");
+  try {
+    const r = await api("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: f.question.value }) });
+    say("#ask-msg", r.fallback === "no_sources" ? "Kütüphanede bu soruyla eşleşen bir kaynak yok."
+      : r.fallback === "model_unavailable" ? "Sohbet modeli kapalı. Sadece bulunan kaynaklar gösteriliyor." : "");
+    if (r.answer) $("#answer").append(el("div", r.answer, "answer"));
+    r.sources.forEach((s, i) => {
+      const row = el("div", null, "item");
+      const open = el("button", `[${i + 1}] ${s.title}`, "link");
+      open.onclick = () => { document.querySelector("[data-tab=library]").click(); openPaper(s.paper_id); };
+      row.append(open, el("div", (s.kind === "note" ? "Not" : "Metin") + (s.page ? ", s. " + s.page : ""), "muted"), el("div", s.text.slice(0, 400) + (s.text.length > 400 ? "…" : "")));
+      $("#sources").append(row);
+    });
+  } catch (err) { say("#ask-msg", err.message, true); }
+  f.querySelector("button").disabled = false;
+};
+
+async function loadMachines() {
+  const list = await api("/api/machines");
+  const box = $("#machine-list"); box.replaceChildren();
+  for (const m of list) {
+    const row = el("div", null, "item");
+    const state = m.state === "ok" ? "çalışıyor" : m.state === "down" ? "cevap vermiyor" : "ilk okuma bekleniyor";
+    row.append(el("h3", m.name), el("div", state + (m.error ? " (" + m.error + ")" : ""), m.state === "down" ? "down" : "muted"));
+    row.append(el("div", `Bellek: ${gb(m.mem_available)} boş / ${gb(m.mem_total)}, Disk: ${gb(m.disk_free)} boş / ${gb(m.disk_total)}`, "muted"));
+    if (m.gpus.length) {
+      const t = el("table"); const head = el("tr");
+      ["GPU", "Model", "Kullanım", "Bellek", "Sıcaklık", ""].forEach((h) => head.append(el("th", h)));
+      t.append(head);
+      for (const g of m.gpus) {
+        const tr = el("tr");
+        [g.index, g.name, g.util + "%", `${g.mem_used_mb} / ${g.mem_total_mb} MB`, g.temp + " °C"].forEach((v) => tr.append(el("td", v)));
+        tr.append(el("td", g.free ? "boş" : "", "free"));
+        t.append(tr);
+      }
+      row.append(t);
+    }
+    box.append(row);
+  }
+}
+setInterval(() => { if (!$("#machines").hidden) loadMachines(); }, 30000);
+loadPapers();
+</script>
+</body>
+</html>
