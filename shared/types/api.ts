@@ -175,32 +175,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/machines": {
+    "/api/monitor/status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Machines */
-        get: operations["machines_api_machines_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/machines/free-gpus": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Free Gpus */
-        get: operations["free_gpus_api_machines_free_gpus_get"];
+        /** Status */
+        get: operations["status_api_monitor_status_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -270,36 +253,6 @@ export interface components {
             /** Deleted */
             deleted: number;
         };
-        /** FreeGpu */
-        FreeGpu: {
-            /** Machine */
-            machine: string;
-            /** Index */
-            index: number;
-            /** Name */
-            name: string;
-            /** Mem Total Mb */
-            mem_total_mb: number;
-            /** Temp */
-            temp: number;
-        };
-        /** GpuStatus */
-        GpuStatus: {
-            /** Index */
-            index: number;
-            /** Name */
-            name: string;
-            /** Util */
-            util: number;
-            /** Mem Used Mb */
-            mem_used_mb: number;
-            /** Mem Total Mb */
-            mem_total_mb: number;
-            /** Temp */
-            temp: number;
-            /** Free */
-            free: boolean;
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -330,29 +283,10 @@ export interface components {
             /** Score */
             score: number;
         };
-        /** MachineStatus */
-        MachineStatus: {
-            /** Name */
-            name: string;
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "waiting" | "ok" | "down";
-            /** Error */
-            error: string | null;
-            /** Seen Ago */
-            seen_ago: number | null;
-            /** Gpus */
-            gpus: components["schemas"]["GpuStatus"][];
-            /** Mem Total */
-            mem_total: number | null;
-            /** Mem Available */
-            mem_available: number | null;
-            /** Disk Total */
-            disk_total: number | null;
-            /** Disk Free */
-            disk_free: number | null;
+        /** MonitorStatus */
+        MonitorStatus: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** Note */
         Note: {
@@ -761,7 +695,7 @@ export interface operations {
             };
         };
     };
-    machines_api_machines_get: {
+    status_api_monitor_status_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -776,27 +710,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MachineStatus"][];
-                };
-            };
-        };
-    };
-    free_gpus_api_machines_free_gpus_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FreeGpu"][];
+                    "application/json": components["schemas"]["MonitorStatus"];
                 };
             };
         };

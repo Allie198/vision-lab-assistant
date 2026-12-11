@@ -1,0 +1,10 @@
+# GPU history for the machine charts. Only the monitor worker is scraped.
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: lab
+    sample_limit: 20000
+    body_size_limit: 8MB
+    label_value_length_limit: 300
+    static_configs:
+      - targets: [monitor-worker:9200]

@@ -20,9 +20,9 @@ def current_schema() -> dict:
     from app.config import Settings
     from app.main import Adapters, create_app
 
-    s = Settings("postgresql://unused", "http://unused", "c", "e", ROOT / "none.toml", 30, [])
-    fake = Adapters(*(MagicMock() for _ in range(7)))  # schema needs no real adapters
-    return create_app(s, fake, poll=False).openapi()
+    s = Settings("postgresql://unused", "http://unused", "c", "e", [])
+    fake = Adapters(*(MagicMock() for _ in range(6)))  # schema needs no real adapters
+    return create_app(s, fake).openapi()
 
 
 if __name__ == "__main__":

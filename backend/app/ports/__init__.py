@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Protocol
 
 from app.domain.library import AddedPaper, ChunkDraft, NewPaper, Note, Paper, PaperSummary, Vector
-from app.domain.monitoring import Machine, Sample
 from app.domain.search import Hit, Key
 
 
@@ -48,15 +47,15 @@ class ArxivSource(Protocol):
         """Metadata and PDF bytes. Raises BadInput if not found, SourceUnavailable if unreachable."""
 
 
-class MachineProber(Protocol):
-    def probe(self, machine: Machine) -> Sample:
-        """Never raises: failures come back as Sample(error=...)."""
+class MonitorGateway(Protocol):
+    """The separate monitoring service (monitor/). Requests pass through unchanged; it decides who may see what."""
 
+    enabled: bool
 
-class Clock(Protocol):
-    def now(self) -> float: ...
+    async def forward(self, method: str, path: str, query: dict[str, str], body: bytes) -> tuple[int, bytes]:
+        """-> status and JSON body. Raises SourceUnavailable when the service is not running."""
 
 
 __all__ = [
-    "AddedPaper", "ArxivSource", "ChatModel", "Clock", "Embedder", "MachineProber", "PaperRepository", "PdfReader",
+    "AddedPaper", "ArxivSource", "ChatModel", "Embedder", "MonitorGateway", "PaperRepository", "PdfReader",
 ]

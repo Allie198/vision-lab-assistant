@@ -17,9 +17,9 @@ class Settings:
     ollama_url: str
     chat_model: str
     embed_model: str
-    machines_file: Path
-    monitor_interval: int
     cors_origins: list[str]
+    monitor_url: str = ""           # the monitoring service; empty turns the Machines page off
+    monitor_identity_key: str = ""  # base64 Ed25519 private key (PEM) that signs who is calling
 
 
 def get_settings() -> Settings:
@@ -30,7 +30,7 @@ def get_settings() -> Settings:
         ollama_url=env("OLLAMA_URL", "http://127.0.0.1:11434"),
         chat_model=env("CHAT_MODEL", "qwen3:8b"),
         embed_model=env("EMBED_MODEL", "qwen3-embedding:0.6b"),
-        machines_file=Path(env("MACHINES_FILE", str(ROOT / "machines.toml"))),
-        monitor_interval=int(env("MONITOR_INTERVAL", "30")),
         cors_origins=[o for o in env("CORS_ORIGINS", "").split(",") if o],
+        monitor_url=env("MONITOR_URL", ""),
+        monitor_identity_key=env("MONITOR_IDENTITY_KEY", ""),
     )

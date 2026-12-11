@@ -19,7 +19,6 @@ from app.adapters.outbound.documents import PypdfReader
 from app.config import Settings
 from app.domain.errors import BadInput, ModelUnavailable
 from app.domain.library import NewPaper
-from app.domain.monitoring import Gpu, Machine, Sample
 from app.main import Adapters, create_app
 
 TEST_DB = os.environ.get("TEST_DATABASE_URL")
@@ -57,21 +56,16 @@ class FakeArxiv:
         return NewPaper(title="Arxiv paper", authors="A. Author", abstract="abs", pages=[]), make_pdf(["arxiv body"])
 
 
-class FakeProber:
-    def probe(self, m: Machine) -> Sample:
-        if m.name == "dead":
-            return Sample(at=FakeClock.t, error="timeout")
-        return Sample(at=FakeClock.t, gpus=[
-            Gpu(0, "A100", 0, 10, 81920, 30),
-            Gpu(1, "A100", 97, 70000, 81920, 70),
-        ])
+class FakeMonitor:
+    """Records what would go to the monitoring service and answers with a fixed body."""
 
+    def __init__(self, enabled: bool = True) -> None:
+        self.enabled = enabled
+        self.calls: list[tuple[str, str, dict, bytes]] = []
 
-class FakeClock:
-    t = 1_000_000.0
-
-    def now(self) -> float:
-        return FakeClock.t
+    async def forward(self, method, path, query, body):
+        self.calls.append((method, path, query, body))
+        return 200, b'{"ok": true}'
 
 
 def make_pdf(pages: list[str]) -> bytes:
@@ -122,11 +116,8 @@ def model():
 @pytest.fixture
 def client(tmp_path: Path, repo, model):
     repo.truncate()
-    machines = tmp_path / "machines.toml"
-    machines.write_text('[[machine]]\nname="gpu1"\nhost="u@gpu1"\n[[machine]]\nname="dead"\nhost="u@dead"\n')
-    s = Settings(TEST_DB, "http://x", "chat", "embed", machines, 30, [])
-    a = Adapters(repo=repo, embedder=model, chat=model, pdf=PypdfReader(), arxiv=FakeArxiv(),
-                 prober=FakeProber(), clock=FakeClock())
-    app = create_app(s, a, poll=False)
+    s = Settings(TEST_DB, "http://x", "chat", "embed", [])
+    a = Adapters(repo=repo, embedder=model, chat=model, pdf=PypdfReader(), arxiv=FakeArxiv(), monitor=FakeMonitor())
+    app = create_app(s, a)
     with TestClient(app) as c:
         yield c

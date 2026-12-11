@@ -1,9 +1,5 @@
 FROM python:3.11-slim
 
-# openssh-client: the monitor reads GPU machines over SSH (read-only probe)
-RUN apt-get update && apt-get install -y --no-install-recommends openssh-client \
-    && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

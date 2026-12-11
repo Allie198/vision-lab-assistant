@@ -90,11 +90,3 @@ def test_arxiv_add_and_duplicate(client):
     assert r.status_code == 200 and r.json()["title"] == "Arxiv paper"
     assert client.post("/api/papers/arxiv", json={"arxiv_id": "2401.01234"}).status_code == 400  # same paper
     assert client.post("/api/papers/arxiv", json={"arxiv_id": "../../etc"}).status_code == 400
-
-
-def test_machines_and_free_gpus(client):
-    client.app.state.monitor.poll_once()
-    machines = {m["name"]: m for m in client.get("/api/machines").json()}
-    assert machines["gpu1"]["state"] == "ok" and machines["dead"]["state"] == "down"
-    free = client.get("/api/machines/free-gpus").json()
-    assert [(g["machine"], g["index"]) for g in free] == [("gpu1", 0)]

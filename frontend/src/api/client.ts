@@ -9,9 +9,6 @@ export type Note = S["Note"];
 export type AddedPaper = S["AddedPaper"];
 export type Hit = S["Hit"];
 export type Answer = S["Answer"];
-export type MachineStatus = S["MachineStatus"];
-export type GpuStatus = S["GpuStatus"];
-export type FreeGpu = S["FreeGpu"];
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
@@ -56,6 +53,4 @@ export const api = {
   search: (q: string) => call<Hit[]>(`/api/search?q=${encodeURIComponent(q)}&k=10`),
   ask: (question: string) => call<Answer>("/api/ask", json({ question })),
   reindex: () => call<S["Reindexed"]>("/api/reindex", { method: "POST" }),
-  machines: () => call<MachineStatus[]>("/api/machines"),
-  freeGpus: () => call<FreeGpu[]>("/api/machines/free-gpus"),
 };

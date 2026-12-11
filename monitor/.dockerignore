@@ -1,0 +1,5 @@
+tests/
+.data/
+monitor.env
+identity.env
+__pycache__/

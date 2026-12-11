@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.adapters.outbound.machines import load_machines, parse_probe
 from app.domain import library as L
-from app.domain import monitoring as M
 from app.domain import search as S
 from app.domain.errors import BadInput
 
@@ -62,30 +60,3 @@ def test_rrf_prefers_items_in_both_rankings():
 
 def test_interleave_alternates():
     assert S.interleave([("chunk", 1), ("chunk", 2)], [("note", 9)]) == [("chunk", 1), ("note", 9), ("chunk", 2)]
-
-
-def test_machine_status_and_free_gpus():
-    m = M.Machine("gpu1", "u@gpu1")
-    s = M.Sample(at=100, gpus=[M.Gpu(0, "A", 0, 10, 24000, 30), M.Gpu(1, "B", 0, 10, 80000, 30),
-                               M.Gpu(2, "C", 90, 9000, 24000, 70)])
-    st = M.status_of(m, s, 100, now=110)
-    assert st.state == "ok" and [g.free for g in st.gpus] == [True, True, False]
-    assert [g.index for g in M.free_gpus([st])] == [0, 1]  # smallest card first
-    assert M.status_of(m, s, 100, now=100 + M.STALE_AFTER + 1).state == "down"
-    assert M.status_of(m, None, None, now=0).state == "waiting"
-
-
-@pytest.mark.parametrize("host", ["-oProxyCommand=x", "a b", ""])
-def test_bad_hosts_rejected(host):
-    with pytest.raises(ValueError):
-        M.validate_host("x", host)
-
-
-def test_load_machines_defaults_to_local(tmp_path):
-    assert load_machines(tmp_path / "missing.toml") == [M.Machine("local", "local")]
-
-
-def test_parse_probe():
-    out = "0, RTX 4090, 3, 500, 24564, 41\n@@\n67000000000 50000000000\n@@\n1000000000000 400000000000\n"
-    s = parse_probe(out, 0)
-    assert s.gpus[0].name == "RTX 4090" and s.mem_available == 50000000000 and s.disk_free == 400000000000

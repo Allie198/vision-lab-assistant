@@ -1,5 +1,6 @@
 # docker compose up --build                      -> http://127.0.0.1:4400
 # docker compose --profile ollama up --build     (also runs Ollama in a container)
+# Before the first start: python monitor/make_env.py --ranges <lab CIDR>  (see README, Monitoring)
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -17,14 +18,12 @@ services:
 
   backend:
     build: ./backend
-    env_file: backend/.env
+    env_file:
+      - backend/.env
+      - {path: monitor/identity.env, required: false}  # MONITOR_URL and the key that signs who is calling
     depends_on:
       db:
         condition: service_healthy
-    volumes:
-      - ./backend/config:/app/config:ro
-      # SSH key for the GPU machines (read-only). Uncomment and point at a key made only for monitoring.
-      # - ~/.ssh/lab_monitor:/home/lab/.ssh/id_ed25519:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"  # reach Ollama on the host
     restart: unless-stopped
@@ -39,6 +38,60 @@ services:
       - "127.0.0.1:4400:80"  # no login yet, so not exposed beyond this machine (docs/adr/0006)
     restart: unless-stopped
 
+  # Monitoring: the old platform's lab_monitor, unchanged (monitor/). Its own schema and roles in the same database;
+  # SSH keys are made by the service and stored encrypted, nothing is mounted from this computer.
+  monitor-migrate:
+    build: ./monitor
+    restart: "no"
+    env_file: [backend/.env, monitor/monitor.env]
+    command: ["sh", "-c", "MONITOR_DB_ADMIN_URL=postgresql://$$POSTGRES_USER:$$POSTGRES_PASSWORD@db:5432/$$POSTGRES_DB exec python -m lab_monitor.migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  monitor-api:
+    build: ./monitor
+    env_file: monitor/monitor.env
+    environment:
+      MONITOR_DB_WORKER_URL: ""
+      MONITOR_DB_WORKER_PASSWORD: ""
+      MONITOR_DB_EXEC_URL: ""
+      MONITOR_DB_EXEC_PASSWORD: ""
+      MONITOR_DB_MCP_URL: ""
+      MONITOR_DB_MCP_PASSWORD: ""
+      MONITOR_PROMETHEUS_URL: http://monitor-prometheus:9090
+    depends_on:
+      monitor-migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  monitor-worker:
+    build: ./monitor
+    command: ["python", "-m", "lab_monitor.worker"]
+    env_file: monitor/monitor.env
+    environment:
+      MONITOR_DB_API_URL: ""
+      MONITOR_DB_API_PASSWORD: ""
+      MONITOR_DB_EXEC_URL: ""
+      MONITOR_DB_EXEC_PASSWORD: ""
+      MONITOR_EXEC_KEY: ""
+      MONITOR_DB_MCP_URL: ""
+      MONITOR_DB_MCP_PASSWORD: ""
+    depends_on:
+      monitor-migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+
+  # GPU history for the charts. No published port: the backend checks who may see it.
+  monitor-prometheus:
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${MONITOR_RETENTION:-90d}
+    volumes:
+      - ./monitor/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - monitor_history:/prometheus
+    restart: unless-stopped
+
   ollama:
     image: ollama/ollama:0.9.6
     profiles: ["ollama"]
@@ -48,4 +101,5 @@ services:
 
 volumes:
   pgdata:
+  monitor_history:
   ollama:

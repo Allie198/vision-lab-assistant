@@ -11,11 +11,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.application.library import LibraryService
-from app.application.monitoring import MonitorService
 from app.application.search import AskService, SearchService
 from app.domain import errors
 from app.domain.library import MAX_FIELD, MAX_NOTE, MAX_PDF, AddedPaper, Note, Paper, PaperSummary
-from app.domain.monitoring import FreeGpu, MachineStatus
 from app.domain.search import Answer, Hit
 
 
@@ -59,7 +57,7 @@ def install_error_handlers(app: FastAPI) -> None:
         app.add_exception_handler(exc, handler)
 
 
-def build_router(library: LibraryService, search: SearchService, ask: AskService, monitor: MonitorService) -> APIRouter:
+def build_router(library: LibraryService, search: SearchService, ask: AskService) -> APIRouter:
     r = APIRouter(prefix="/api")
 
     @r.get("/health", response_model=Health)
@@ -80,8 +78,9 @@ def build_router(library: LibraryService, search: SearchService, ask: AskService
         return Deleted(deleted=paper_id)
 
     @r.post("/papers/upload", response_model=AddedPaper)
-    async def upload(file: UploadFile = File(...), title: str = Form(""), authors: str = Form("")):
-        data = await file.read(MAX_PDF + 1)
+    def upload(file: UploadFile = File(...), title: str = Form(""), authors: str = Form("")):
+        # a plain def runs in the thread pool: reading the PDF and embedding it must not stop other requests
+        data = file.file.read(MAX_PDF + 1)
         name = title or (file.filename or "").rsplit(".", 1)[0]
         return library.add_pdf(data, title=name[:MAX_FIELD], authors=authors[:MAX_FIELD])
 
@@ -109,13 +108,5 @@ def build_router(library: LibraryService, search: SearchService, ask: AskService
     @r.post("/reindex", response_model=Reindexed)
     def reindex():
         return Reindexed(embedded=library.reindex())
-
-    @r.get("/machines", response_model=list[MachineStatus])
-    def machines():
-        return monitor.status()
-
-    @r.get("/machines/free-gpus", response_model=list[FreeGpu])
-    def free_gpus():
-        return monitor.free_gpus()
 
     return r

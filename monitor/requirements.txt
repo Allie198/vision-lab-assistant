@@ -1,0 +1,11 @@
+# Same versions as the old platform's uv.lock
+fastapi==0.165.0
+uvicorn[standard]==0.54.0
+psycopg[binary]==3.3.9
+pydantic==2.14.4
+pydantic-settings==2.16.3
+authlib==1.9.10
+httpx==0.28.1
+mcp==2.3.0
+cryptography==50.0.2
+asyncssh==2.24.2

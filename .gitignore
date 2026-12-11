@@ -6,3 +6,6 @@ dist/
 .env
 backend/config/machines.toml
 *.tsbuildinfo
+monitor/monitor.env
+monitor/identity.env
+monitor/.data/

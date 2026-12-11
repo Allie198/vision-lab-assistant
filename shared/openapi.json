@@ -397,43 +397,17 @@
         }
       }
     },
-    "/api/machines": {
+    "/api/monitor/status": {
       "get": {
-        "summary": "Machines",
-        "operationId": "machines_api_machines_get",
+        "summary": "Status",
+        "operationId": "status_api_monitor_status_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/MachineStatus"
-                  },
-                  "type": "array",
-                  "title": "Response Machines Api Machines Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/machines/free-gpus": {
-      "get": {
-        "summary": "Free Gpus",
-        "operationId": "free_gpus_api_machines_free_gpus_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/FreeGpu"
-                  },
-                  "type": "array",
-                  "title": "Response Free Gpus Api Machines Free Gpus Get"
+                  "$ref": "#/components/schemas/MonitorStatus"
                 }
               }
             }
@@ -592,82 +566,6 @@
         ],
         "title": "Deleted"
       },
-      "FreeGpu": {
-        "properties": {
-          "machine": {
-            "type": "string",
-            "title": "Machine"
-          },
-          "index": {
-            "type": "integer",
-            "title": "Index"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "mem_total_mb": {
-            "type": "integer",
-            "title": "Mem Total Mb"
-          },
-          "temp": {
-            "type": "integer",
-            "title": "Temp"
-          }
-        },
-        "type": "object",
-        "required": [
-          "machine",
-          "index",
-          "name",
-          "mem_total_mb",
-          "temp"
-        ],
-        "title": "FreeGpu"
-      },
-      "GpuStatus": {
-        "properties": {
-          "index": {
-            "type": "integer",
-            "title": "Index"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "util": {
-            "type": "integer",
-            "title": "Util"
-          },
-          "mem_used_mb": {
-            "type": "integer",
-            "title": "Mem Used Mb"
-          },
-          "mem_total_mb": {
-            "type": "integer",
-            "title": "Mem Total Mb"
-          },
-          "temp": {
-            "type": "integer",
-            "title": "Temp"
-          },
-          "free": {
-            "type": "boolean",
-            "title": "Free"
-          }
-        },
-        "type": "object",
-        "required": [
-          "index",
-          "name",
-          "util",
-          "mem_used_mb",
-          "mem_total_mb",
-          "temp",
-          "free"
-        ],
-        "title": "GpuStatus"
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -748,108 +646,18 @@
         ],
         "title": "Hit"
       },
-      "MachineStatus": {
+      "MonitorStatus": {
         "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "waiting",
-              "ok",
-              "down"
-            ],
-            "title": "State"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "seen_ago": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Seen Ago"
-          },
-          "gpus": {
-            "items": {
-              "$ref": "#/components/schemas/GpuStatus"
-            },
-            "type": "array",
-            "title": "Gpus"
-          },
-          "mem_total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mem Total"
-          },
-          "mem_available": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mem Available"
-          },
-          "disk_total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Disk Total"
-          },
-          "disk_free": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Disk Free"
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
           }
         },
         "type": "object",
         "required": [
-          "name",
-          "state",
-          "error",
-          "seen_ago",
-          "gpus",
-          "mem_total",
-          "mem_available",
-          "disk_total",
-          "disk_free"
+          "enabled"
         ],
-        "title": "MachineStatus"
+        "title": "MonitorStatus"
       },
       "Note": {
         "properties": {

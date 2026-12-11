@@ -1,0 +1,21 @@
+#!/bin/sh
+# fake nvidia-smi: the query and pmon forms the collector uses; loops stop after three rounds
+case "$*" in
+*-q) cat /fx/smi-q__nvidia-geforce-rtx-2080-super__470.256.02.txt; exit ;;
+esac
+n=1
+case "$*" in *"-l "*|*"-d "*) n=3 ;; esac
+while [ "$n" -gt 0 ]; do
+    case "$1" in
+    --query-gpu*)
+        echo "GPU-aaaa, 0, 62, 23969, 24576, 82, 173.78, 63, 0x0000000000000020, NVIDIA TITAN RTX"
+        echo "GPU-bbbb, 1, 17, 10506, 11264, 58, 68.21, [N/A], 0x0000000000000000, NVIDIA GeForce RTX 2080 Ti" ;;
+    pmon)
+        echo "# gpu        pid  type    sm   mem   enc   dec    fb   command"
+        echo "# Idx          #   C/G     %     %     %     %    MB   name"
+        echo "    0          1     C    60    20     -     -  23000   python"
+        echo "    1          -     -     -     -     -     -     -   -" ;;
+    esac
+    n=$((n - 1)); [ "$n" -gt 0 ] && sleep 1
+done
+exit 0
