@@ -37,7 +37,7 @@ export default function App() {
             <div className="font-semibold tracking-tight">Vision Lab Assistant</div>
             <div className="text-muted-foreground text-xs">İTÜ Vision Lab</div>
           </div>
-          <TabsList>
+          <TabsList className="order-3 w-full sm:order-none sm:w-auto">
             <TabsTrigger value="library"><BookOpen /> Kütüphane</TabsTrigger>
             <TabsTrigger value="ask"><MessageSquareText /> Soru sor</TabsTrigger>
             <TabsTrigger value="machines"><Cpu /> Makineler</TabsTrigger>

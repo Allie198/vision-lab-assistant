@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { locale, rich, serverText, t as tr } from "@/features/machines/lib/i18n";
 import { PageHead } from "@/features/machines/lib/shell";
 
-const EMPTY: NewMachine = { class: "personal", name: "", host: "", port: 22, ssh_user: "" };
+const EMPTY: NewMachine = { class: "pool", name: "", host: "", port: 22, ssh_user: "" };
 
 /** Add a machine: details, the key line, the connection test, the host key, first sample. A password is optional, used once, never stored (ADR 0043). */
 function Wizard({ start, admin, onClose }: { start: Machine | null; admin: boolean; onClose: () => void }) {
