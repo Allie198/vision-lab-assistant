@@ -1,5 +1,8 @@
 .venv/
-.data/
 __pycache__/
 .pytest_cache/
-machines.toml
+node_modules/
+dist/
+.env
+backend/config/machines.toml
+*.tsbuildinfo

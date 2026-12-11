@@ -1,0 +1,51 @@
+# docker compose up --build                      -> http://127.0.0.1:4400
+# docker compose --profile ollama up --build     (also runs Ollama in a container)
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    env_file: backend/.env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_PORT:-15432}:5432"  # loopback only: for local backend runs and psql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    env_file: backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./backend/config:/app/config:ro
+      # SSH key for the GPU machines (read-only). Uncomment and point at a key made only for monitoring.
+      # - ~/.ssh/lab_monitor:/home/lab/.ssh/id_ed25519:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # reach Ollama on the host
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:4400:80"  # no login yet, so not exposed beyond this machine (docs/adr/0006)
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:0.9.6
+    profiles: ["ollama"]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  ollama:
