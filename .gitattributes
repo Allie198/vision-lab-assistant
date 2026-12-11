@@ -1,0 +1,13 @@
+# Text files are stored with LF in the repository, whatever the editor on Windows writes.
+* text=auto eol=lf
+*.sh text eol=lf
+# Binary fixtures and assets: never touch their bytes.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.gz binary
+*.tar binary
+*.glb binary
+*.woff2 binary
+backend/packages/monitor/**/*.sh text eol=lf
+backend/packages/monitor/tests/fixtures/* text eol=lf
