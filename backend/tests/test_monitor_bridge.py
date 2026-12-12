@@ -28,7 +28,7 @@ def app_with(monitor: FakeMonitor, base_url: str = "http://testserver", signed_i
     s = Settings("postgresql://unused", "http://x", "c", "e", [])
     accounts = MagicMock()
     accounts.session.return_value = SIGNED_IN
-    a = Adapters(repo=MagicMock(), groups=MagicMock(), accounts=accounts, embedder=MagicMock(), chat=MagicMock(),
+    a = Adapters(repo=MagicMock(), groups=MagicMock(), accounts=accounts, graph=MagicMock(), embedder=MagicMock(), chat=MagicMock(),
                  pdf=MagicMock(), arxiv=MagicMock(), monitor=monitor)
     return TestClient(create_app(s, a), base_url=base_url, cookies={"vla_session": "t"} if signed_in else None)
 

@@ -120,7 +120,7 @@ PASSWORD = "correct horse battery"
 def app(repo, model):
     repo.truncate()
     s = Settings(TEST_DB, "http://x", "chat", "embed", [])
-    a = Adapters(repo=repo, groups=repo, accounts=repo, embedder=model, chat=model, pdf=PypdfReader(),
+    a = Adapters(repo=repo, groups=repo, accounts=repo, graph=repo, embedder=model, chat=model, pdf=PypdfReader(),
                  arxiv=FakeArxiv(), monitor=FakeMonitor())
     return create_app(s, a)
 

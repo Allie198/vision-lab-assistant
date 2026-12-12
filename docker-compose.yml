@@ -3,7 +3,7 @@
 # Before the first start: python monitor/make_env.py --ranges <lab CIDR>  (see README, Monitoring)
 services:
   db:
-    image: pgvector/pgvector:pg17
+    build: ./db  # pgvector + Apache AGE (graph queries in Cypher)
     env_file: backend/.env
     volumes:
       - pgdata:/var/lib/postgresql/data

@@ -13,10 +13,12 @@ from fastapi import APIRouter, Depends, FastAPI, File, Form, Query, Request, Upl
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.application.graph import GraphService
 from app.application.library import LibraryService, Sharing
 from app.application.search import AskService, SearchService
 from app.domain import errors
 from app.domain.accounts import Session
+from app.domain.graph import RelatedPaper
 from app.domain.library import MAX_FIELD, MAX_NOTE, MAX_PDF, AddedPaper, Note, Paper, PaperSummary
 from app.domain.search import Answer, Hit
 
@@ -73,7 +75,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
 
 def build_router(library: LibraryService, search: SearchService, ask: AskService,
-                 who: Callable[..., Session]) -> APIRouter:
+                 who: Callable[..., Session], graph: GraphService) -> APIRouter:
     r = APIRouter(prefix="/api")
 
     @r.get("/health", response_model=Health)
@@ -92,6 +94,14 @@ def build_router(library: LibraryService, search: SearchService, ask: AskService
     def delete_paper(paper_id: int, s: Session = Depends(who)):
         library.delete_paper(s.user.id, paper_id)
         return Deleted(deleted=paper_id)
+
+    @r.get("/papers/{paper_id}/related", response_model=list[RelatedPaper])
+    def related(paper_id: int, s: Session = Depends(who)):
+        return graph.related(s.user.id, paper_id)
+
+    @r.post("/graph/rebuild", response_model=Reindexed)
+    def rebuild_graph(s: Session = Depends(who)):
+        return Reindexed(embedded=graph.rebuild(s.user.is_admin))
 
     @r.put("/papers/{paper_id}/sharing", response_model=Paper)
     def share_paper(paper_id: int, body: SharingIn, s: Session = Depends(who)):

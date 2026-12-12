@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { date } from "@/lib/format";
 
+import { RelatedPapers } from "./RelatedPapers";
 import { SharingPicker, VisibilityIcon, visibilityLabel } from "./SharingPicker";
 
 function ShareSection({ p, onSaved }: { p: Paper; onSaved: () => void }) {
@@ -47,7 +48,7 @@ function ShareSection({ p, onSaved }: { p: Paper; onSaved: () => void }) {
   );
 }
 
-export function PaperDetail({ id, onDeleted }: { id: number; onDeleted: () => void }) {
+export function PaperDetail({ id, onDeleted, onOpen }: { id: number; onDeleted: () => void; onOpen?: (id: number) => void }) {
   const qc = useQueryClient();
   const paper = useQuery({ queryKey: ["paper", id], queryFn: () => api.paper(id) });
   const [body, setBody] = useState("");
@@ -124,6 +125,8 @@ export function PaperDetail({ id, onDeleted }: { id: number; onDeleted: () => vo
       </header>
 
       {p.abstract && <p className="max-w-prose text-[15px] leading-relaxed">{p.abstract}</p>}
+
+      <RelatedPapers id={p.id} onOpen={onOpen} />
 
       <Separator />
 

@@ -20,6 +20,7 @@ from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
 from app.adapters.outbound.postgres_accounts import AccountsMixin
+from app.adapters.outbound.postgres_graph import GraphMixin
 from app.adapters.outbound.postgres_groups import GroupsMixin
 from app.adapters.outbound.postgres_papers import PapersMixin
 
@@ -47,7 +48,7 @@ def migrate(dsn: str) -> list[str]:
         return applied
 
 
-class PostgresRepository(PapersMixin, GroupsMixin, AccountsMixin):
+class PostgresRepository(PapersMixin, GroupsMixin, AccountsMixin, GraphMixin):
     def __init__(self, dsn: str, min_size: int = 1, max_size: int = 8) -> None:
         migrate(dsn)  # the vector type must exist before register_vector runs
         self.pool = ConnectionPool(
@@ -74,3 +75,5 @@ class PostgresRepository(PapersMixin, GroupsMixin, AccountsMixin):
     def truncate(self) -> None:
         with self._system() as c:
             c.execute("truncate papers, users, groups restart identity cascade")
+        with self._graph() as c:
+            self._cypher(c, "MATCH (n) DETACH DELETE n")

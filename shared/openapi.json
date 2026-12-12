@@ -655,6 +655,67 @@
         }
       }
     },
+    "/api/papers/{paper_id}/related": {
+      "get": {
+        "summary": "Related",
+        "operationId": "related_api_papers__paper_id__related_get",
+        "parameters": [
+          {
+            "name": "paper_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Paper Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RelatedPaper"
+                  },
+                  "title": "Response Related Api Papers  Paper Id  Related Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/graph/rebuild": {
+      "post": {
+        "summary": "Rebuild Graph",
+        "operationId": "rebuild_graph_api_graph_rebuild_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reindexed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/papers/{paper_id}/sharing": {
       "put": {
         "summary": "Share Paper",
@@ -1921,6 +1982,53 @@
           "embedded"
         ],
         "title": "Reindexed"
+      },
+      "RelatedPaper": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "owner": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "author",
+              "similar",
+              "neighbour"
+            ],
+            "title": "Reason"
+          },
+          "shared_authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Authors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "owner",
+          "reason"
+        ],
+        "title": "RelatedPaper"
       },
       "Removed": {
         "properties": {

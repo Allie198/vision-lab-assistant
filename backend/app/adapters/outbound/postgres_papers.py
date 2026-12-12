@@ -126,6 +126,10 @@ class PapersMixin:
         with self._as(uid) as c:
             return c.execute("delete from notes where id = %s", (note_id,)).rowcount > 0
 
+    def visible_ids(self, uid: int) -> list[int]:
+        with self._as(uid) as c:
+            return [r["id"] for r in c.execute("select id from papers")]
+
     # search
 
     def keyword_search(self, uid: int, query: str, limit: int) -> list[Key]:

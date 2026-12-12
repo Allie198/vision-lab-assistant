@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Protocol
 
 from app.domain.accounts import FeedItem, Group, GroupRef, GroupSummary, Person, Session, User
+from app.domain.graph import Links
 from app.domain.library import AddedPaper, ChunkDraft, NewPaper, Note, Paper, PaperSummary, Vector
 from app.domain.search import Hit, Key
 
@@ -26,6 +27,7 @@ class PaperRepository(Protocol):
     def add_note(self, uid: int, paper_id: int, page: int | None, body: str, visibility: str,
                  embedding: Vector | None) -> Note | None: ...
     def delete_note(self, uid: int, note_id: int) -> bool: ...
+    def visible_ids(self, uid: int) -> list[int]: ...
 
     # search, limited to what uid may see
     def keyword_search(self, uid: int, query: str, limit: int) -> list[Key]: ...
@@ -35,6 +37,18 @@ class PaperRepository(Protocol):
     # embeddings filled in later when the model was down at ingest (not tied to a person)
     def missing_embeddings(self, limit: int) -> list[tuple[Key, str]]: ...
     def set_embeddings(self, rows: list[tuple[Key, Vector]]) -> None: ...
+
+
+class GraphRepository(Protocol):
+    """The paper graph (Apache AGE). It knows only ids and author keys; callers limit reads to visible papers."""
+
+    def index_paper(self, paper_id: int, author_keys: list[str]) -> None:
+        """Adds or refreshes the paper's node, its authors and its SIMILAR edges to its nearest papers."""
+    def remove_paper(self, paper_id: int) -> None: ...
+    def links(self, paper_id: int, visible: list[int]) -> Links:
+        """Edges from paper_id that pass only through papers in `visible`."""
+    def all_papers(self) -> list[tuple[int, str]]:
+        """(id, authors) of every paper, for a rebuild. Background work, not tied to a person."""
 
 
 class GroupRepository(Protocol):
@@ -100,6 +114,7 @@ class MonitorGateway(Protocol):
 
 
 __all__ = [
-    "AccountRepository", "AddedPaper", "ArxivSource", "ChatModel", "Embedder", "GroupRepository", "MonitorGateway",
+    "AccountRepository", "AddedPaper", "ArxivSource", "ChatModel", "Embedder", "GraphRepository", "GroupRepository",
+    "MonitorGateway",
     "PaperRepository", "PdfReader",
 ]

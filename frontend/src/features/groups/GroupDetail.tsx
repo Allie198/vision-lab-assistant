@@ -175,7 +175,7 @@ export function GroupDetail({ id, onGone }: { id: number; onGone: () => void }) 
       <Dialog open={paper != null} onOpenChange={(o) => !o && setPaper(null)}>
         <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-3xl">
           <DialogTitle className="sr-only">Makale</DialogTitle>
-          {paper != null && <PaperDetail id={paper} onDeleted={() => { setPaper(null); refresh(); }} />}
+          {paper != null && <PaperDetail key={paper} id={paper} onDeleted={() => { setPaper(null); refresh(); }} onOpen={setPaper} />}
         </DialogContent>
       </Dialog>
     </article>

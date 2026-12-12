@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from app.application.graph import GraphService
 from app.application.groups import GroupService
 from app.domain import library as L
 from app.domain.accounts import check_sharing
@@ -19,8 +20,9 @@ class Sharing:
 
 class LibraryService:
     def __init__(self, repo: PaperRepository, embedder: Embedder, pdf: PdfReader, arxiv: ArxivSource,
-                 groups: GroupService) -> None:
+                 groups: GroupService, graph: GraphService) -> None:
         self.repo, self.embedder, self.pdf, self.arxiv, self.groups = repo, embedder, pdf, arxiv, groups
+        self.graph = graph
 
     def _check(self, uid: int, sharing: Sharing) -> None:
         check_sharing(sharing.visibility, sharing.group_ids)
@@ -40,6 +42,7 @@ class LibraryService:
         vectors = self._embed_or_none([c for _, c in rows])
         chunks = [L.ChunkDraft(p, c, v) for (p, c), v in zip(rows, vectors)]
         pid = self.repo.add_paper(uid, paper, chunks, sharing.visibility, sorted(set(sharing.group_ids)))
+        self.graph.index(pid, paper.authors)
         return L.AddedPaper(
             id=pid, title=paper.title, pages=len(paper.pages), chunks=len(chunks),
             embedded=sum(v is not None for v in vectors), no_text=not chunks,
@@ -76,6 +79,7 @@ class LibraryService:
         if not self.get_paper(uid, paper_id).mine:
             raise Forbidden("only the person who added a paper can delete it")
         self.repo.delete_paper(uid, paper_id)
+        self.graph.remove(paper_id)
 
     def share(self, uid: int, paper_id: int, sharing: Sharing) -> L.Paper:
         if not self.get_paper(uid, paper_id).mine:
@@ -109,4 +113,6 @@ class LibraryService:
                 raise ModelUnavailable("the embedding model returned the wrong number of vectors")
             self.repo.set_embeddings([(key, v) for (key, _), v in zip(rows, vecs)])
             done += len(rows)
+        if done:  # papers that had no vector now have one: their SIMILAR edges can be made
+            self.graph.refresh_all()
         return done

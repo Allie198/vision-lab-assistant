@@ -79,7 +79,7 @@ export function LibraryView() {
       <Card className="min-h-80">
         <CardContent>
           {current != null ? (
-            <PaperDetail key={current} id={current} onDeleted={() => setSelected(null)} />
+            <PaperDetail key={current} id={current} onDeleted={() => setSelected(null)} onOpen={setSelected} />
           ) : papers.isSuccess ? (
             <div className="grid place-items-center gap-2 py-16 text-center">
               <FileText className="text-muted-foreground size-8" />

@@ -16,6 +16,7 @@ export type GroupSummary = S["GroupSummary"];
 export type Group = S["Group"];
 export type FeedItem = S["FeedItem"];
 export type Invite = S["Invite"];
+export type RelatedPaper = S["RelatedPaper"];
 export type PaperVisibility = Paper["visibility"];
 export type NoteVisibility = Note["visibility"];
 export type Sharing = { visibility: PaperVisibility; group_ids: number[] };
@@ -117,6 +118,7 @@ export const api = {
   // library
   papers: (groupId?: number) => call<PaperSummary[]>(groupId ? `/api/papers?group_id=${groupId}` : "/api/papers"),
   paper: (id: number) => call<Paper>(`/api/papers/${id}`),
+  related: (id: number) => call<RelatedPaper[]>(`/api/papers/${id}/related`),
   deletePaper: (id: number) => call<S["Deleted"]>(`/api/papers/${id}`, { method: "DELETE" }),
   share: (id: number, sharing: Sharing) => call<Paper>(`/api/papers/${id}/sharing`, json(sharing, "PUT")),
   uploadPdf: (form: FormData) => call<AddedPaper>("/api/papers/upload", { method: "POST", body: form }),
