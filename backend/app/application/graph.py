@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 from app.domain import graph as G
+from app.domain import search as S
 from app.domain.errors import Forbidden, NotFound
 from app.ports import GraphRepository, PaperRepository
 
@@ -40,6 +42,29 @@ class GraphService:
         if not is_admin:
             raise Forbidden("only an admin can rebuild the graph")
         return self.refresh_all()
+
+    def expand(self, uid: int, hits: list[S.Hit], vector: list[float] | None, question: str) -> list[S.Hit]:
+        """Sources from papers linked to the best hits' papers, at most GRAPH_EXTRA, none already among the hits.
+
+        Only papers uid can see are walked or returned (visible ids and chunks are read under row-level security).
+        """
+        seeds = list(dict.fromkeys(h.paper_id for h in hits))[:S.GRAPH_SEEDS]
+        have = {h.paper_id for h in hits}
+        try:
+            visible = self.repo.visible_ids(uid)
+            best: dict[int, tuple[float, G.Reason]] = {}
+            for seed in seeds:
+                for pid, reason, score in G.rank(self.graph.links(seed, visible)):
+                    if pid not in have and (pid not in best or score > best[pid][0]):
+                        best[pid] = (score, reason)
+        except Exception:  # noqa: BLE001 - the answer still works from search alone
+            log.exception("graph: could not expand sources")
+            return []
+        chosen = sorted(best, key=lambda pid: (-best[pid][0], pid))[:S.GRAPH_EXTRA]
+        if not chosen:
+            return []
+        found = {h.paper_id: h for h in self.repo.best_chunks(uid, chosen, vector, question)}
+        return [replace(found[pid], via="graph", why=best[pid][1]) for pid in chosen if pid in found]
 
     def related(self, uid: int, paper_id: int) -> list[G.RelatedPaper]:
         paper = self.repo.get_paper(uid, paper_id)

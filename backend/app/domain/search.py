@@ -7,6 +7,8 @@ from typing import Literal
 
 RRF_K = 60
 POOL = 50
+GRAPH_SEEDS = 3   # papers of the best search hits the graph starts from
+GRAPH_EXTRA = 3   # at most this many sources added from related papers
 
 Kind = Literal["chunk", "note"]
 Key = tuple[Kind, int]
@@ -21,6 +23,8 @@ class Hit:
     page: int | None
     text: str
     score: float
+    via: Literal["search", "graph"] = "search"
+    why: str | None = None  # for a graph source: how it is linked ("author", "similar", "neighbour")
 
 
 def interleave(a: list[Key], b: list[Key]) -> list[Key]:
@@ -60,5 +64,6 @@ ASK_SYSTEM = (
 
 def build_context(sources: list[Hit]) -> str:
     return "\n\n".join(
-        f"[{i + 1}] {s.title} (p. {s.page or '-'}, {s.kind}): {s.text}" for i, s in enumerate(sources)
+        f"[{i + 1}] {s.title} (p. {s.page or '-'}, {s.kind}{', a related paper' if s.via == 'graph' else ''}): {s.text}"
+        for i, s in enumerate(sources)
     )

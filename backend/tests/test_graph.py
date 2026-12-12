@@ -64,3 +64,41 @@ def test_rebuild_is_admin_only(client, member):
     add(client, "x", "X")
     assert member("ayse").post("/api/graph/rebuild").status_code == 403
     assert client.post("/api/graph/rebuild").json() == {"embedded": 1}
+
+
+def ask_sources(c, question):
+    return [(s["paper_id"], s["via"], s["why"]) for s in c.post("/api/ask", json={"question": question}).json()["sources"]]
+
+
+def test_ask_adds_sources_from_linked_papers(client, model, member):
+    ayse = member("ayse")
+    bn = add_by(client, "batch normalization stabilizes training", "BN", "Sergey Ioffe")
+    other = add_by(client, "inception architecture zebra", "Inception", "Sergey Ioffe, Christian Szegedy")
+    hidden = add_by(client, "ensemble distillation okapi", "Hidden", "Sergey Ioffe", "private")
+    model.up = False  # only keyword search: the linked papers share no word with the question
+    mine = ask_sources(client, "batch normalization")
+    assert mine[0] == (bn, "search", None)
+    assert (other, "graph", "author") in mine and (hidden, "graph", "author") in mine
+    theirs = ask_sources(ayse, "batch normalization")
+    assert (other, "graph", "author") in theirs
+    assert hidden not in [pid for pid, _, _ in theirs]  # never a source for someone who cannot see it
+
+
+def test_graph_sources_can_be_turned_off(repo, model):
+    from fastapi.testclient import TestClient
+
+    from app.adapters.outbound.documents import PypdfReader
+    from app.config import Settings
+    from app.main import Adapters, create_app
+    from tests.conftest import PASSWORD, TEST_DB, FakeArxiv, FakeMonitor
+
+    repo.truncate()
+    s = Settings(TEST_DB, "http://x", "chat", "embed", [], graph_in_ask=False)
+    a = Adapters(repo=repo, groups=repo, accounts=repo, graph=repo, embedder=model, chat=model, pdf=PypdfReader(),
+                 arxiv=FakeArxiv(), monitor=FakeMonitor())
+    with TestClient(create_app(s, a)) as c:
+        c.post("/api/auth/register", json={"username": "admin", "password": PASSWORD})
+        add_by(c, "batch normalization stabilizes training", "BN", "Sergey Ioffe")
+        add_by(c, "inception architecture zebra", "Inception", "Sergey Ioffe")
+        model.up = False
+        assert [via for _, via, _ in ask_sources(c, "batch normalization")] == ["search"]

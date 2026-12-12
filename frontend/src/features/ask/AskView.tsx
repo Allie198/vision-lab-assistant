@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { FileText, SendHorizontal, StickyNote } from "lucide-react";
+import { FileText, Network, SendHorizontal, StickyNote } from "lucide-react";
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
 
 import { api, type Answer, type Hit } from "@/api/client";
@@ -30,6 +30,13 @@ function withCitations(text: string): ReactNode[] {
   });
 }
 
+// why a source came from the paper graph rather than from the search itself
+const GRAPH_WHY: Record<string, string> = {
+  author: "en iyi kaynaklardan biriyle ortak yazarı var",
+  similar: "en iyi kaynaklardan birine içerikçe benziyor",
+  neighbour: "benzer bir makale üzerinden bağlı",
+};
+
 function SourceCard({ hit, n }: { hit: Hit; n: number }) {
   return (
     <li id={`source-${n}`} className="scroll-mt-24 rounded-md border px-3 py-2">
@@ -41,6 +48,11 @@ function SourceCard({ hit, n }: { hit: Hit; n: number }) {
         <span className="truncate">{hit.title}</span>
         {hit.page && <Badge variant="outline" className="ml-auto shrink-0">s. {hit.page}</Badge>}
       </div>
+      {hit.via === "graph" && (
+        <p className="text-muted-foreground mt-1 flex items-center gap-1 text-xs">
+          <Network className="size-3" /> İlgili makale olarak eklendi: {GRAPH_WHY[hit.why ?? ""] ?? "grafikten"}
+        </p>
+      )}
       <p className="text-muted-foreground mt-1.5 line-clamp-4 text-sm">{hit.text}</p>
     </li>
   );

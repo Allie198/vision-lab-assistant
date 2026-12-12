@@ -20,6 +20,7 @@ class Settings:
     cors_origins: list[str]
     monitor_url: str = ""           # the monitoring service; empty turns the Machines page off
     monitor_identity_key: str = ""  # base64 Ed25519 private key (PEM) that signs who is calling
+    graph_in_ask: bool = True       # questions also use sources from papers the graph links to the best hits
     secure_cookie: bool = False     # true when served over https; the session cookie is then never sent over http
 
 
@@ -35,4 +36,5 @@ def get_settings() -> Settings:
         monitor_url=env("MONITOR_URL", ""),
         monitor_identity_key=env("MONITOR_IDENTITY_KEY", ""),
         secure_cookie=env("SECURE_COOKIE", "").lower() in {"1", "true", "yes"},
+        graph_in_ask=env("GRAPH_IN_ASK", "true").lower() not in {"0", "false", "no"},
     )

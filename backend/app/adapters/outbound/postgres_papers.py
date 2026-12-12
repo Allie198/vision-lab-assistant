@@ -130,6 +130,29 @@ class PapersMixin:
         with self._as(uid) as c:
             return [r["id"] for r in c.execute("select id from papers")]
 
+    def best_chunks(self, uid: int, paper_ids: list[int], vector: Vector | None, query: str) -> list[Hit]:
+        cols = "select distinct on (c.paper_id) c.id, c.paper_id, c.page, c.content as text, p.title"
+        base = "from chunks c join papers p on p.id = c.paper_id where c.paper_id = any(%(ids)s)"
+        with self._as(uid) as c:
+            rows = []
+            if vector is not None:
+                v = _vec(vector)
+                rows = c.execute(
+                    f"{cols}, 1 - (c.embedding <=> %(v)s) as score {base} and c.embedding is not null "
+                    "and vector_dims(c.embedding) = %(n)s order by c.paper_id, c.embedding <=> %(v)s",
+                    {"ids": paper_ids, "v": v, "n": len(v)},
+                ).fetchall()
+            missing = [i for i in paper_ids if i not in {r["paper_id"] for r in rows}]
+            if missing:  # no vectors: the chunk with most of the question's words, else the first one
+                tq = _tsquery(query) or "x"
+                rows += c.execute(
+                    f"{cols}, ts_rank_cd(c.tsv, to_tsquery('simple', %(tq)s)) as score {base} "
+                    "order by c.paper_id, ts_rank_cd(c.tsv, to_tsquery('simple', %(tq)s)) desc, c.page, c.id",
+                    {"ids": missing, "tq": tq},
+                ).fetchall()
+        return [Hit(kind="chunk", id=r["id"], paper_id=r["paper_id"], title=r["title"], page=r["page"],
+                    text=r["text"], score=round(float(r["score"]), 5)) for r in rows]
+
     # search
 
     def keyword_search(self, uid: int, query: str, limit: int) -> list[Key]:

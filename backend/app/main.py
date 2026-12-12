@@ -65,7 +65,7 @@ def create_app(settings: Settings | None = None, adapters: Adapters | None = Non
     graph = GraphService(a.repo, a.graph)
     library = LibraryService(a.repo, a.embedder, a.pdf, a.arxiv, groups, graph)
     search = SearchService(a.repo, a.embedder)
-    ask = AskService(search, a.chat)
+    ask = AskService(search, a.chat, graph, s.graph_in_ask)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):

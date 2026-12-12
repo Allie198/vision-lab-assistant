@@ -641,6 +641,14 @@ export interface components {
             text: string;
             /** Score */
             score: number;
+            /**
+             * Via
+             * @default search
+             * @enum {string}
+             */
+            via: "search" | "graph";
+            /** Why */
+            why?: string | null;
         };
         /** Invite */
         Invite: {

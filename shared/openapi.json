@@ -1529,6 +1529,26 @@
           "score": {
             "type": "number",
             "title": "Score"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "search",
+              "graph"
+            ],
+            "title": "Via",
+            "default": "search"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
           }
         },
         "type": "object",
