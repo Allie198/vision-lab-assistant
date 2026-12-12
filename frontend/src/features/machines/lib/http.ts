@@ -1,5 +1,8 @@
 // The old platform's request helpers, for the Machines page. Calls go to /api/monitor/* on our backend,
 // which signs who is calling and passes them to the monitoring service.
+import { SIGNED_OUT } from "@/api/client";
+import { REAUTH } from "@/features/auth/AccountMenu";
+
 import { serverText } from "./i18n";
 
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -23,6 +26,8 @@ async function errorOf(r: Response): Promise<ApiError> {
       : Array.isArray(body.detail) ? body.detail.map((d: { msg: string }) => d.msg).join("; ")
       : msg;
   } catch { /* keep the status */ }
+  if (r.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
+  if (r.status === 403 && msg.startsWith("log in again")) window.dispatchEvent(new Event(REAUTH));
   return new ApiError(r.status, serverText(msg), msg);
 }
 

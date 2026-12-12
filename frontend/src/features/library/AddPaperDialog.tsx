@@ -3,7 +3,7 @@ import { FileUp, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import { api, type AddedPaper } from "@/api/client";
+import { api, type AddedPaper, type Sharing } from "@/api/client";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -11,6 +11,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import { SharingPicker } from "./SharingPicker";
 
 function describe(r: AddedPaper): string {
   const missing = r.chunks - r.embedded;
@@ -21,6 +23,7 @@ function describe(r: AddedPaper): string {
 
 export function AddPaperDialog({ onAdded }: { onAdded: (id: number) => void }) {
   const [open, setOpen] = useState(false);
+  const [sharing, setSharing] = useState<Sharing>({ visibility: "lab", group_ids: [] });
   const qc = useQueryClient();
 
   const done = (r: AddedPaper) => {
@@ -31,7 +34,7 @@ export function AddPaperDialog({ onAdded }: { onAdded: (id: number) => void }) {
   };
   const fail = (e: Error) => toast.error(e.message);
 
-  const arxiv = useMutation({ mutationFn: api.addArxiv, onSuccess: done, onError: fail });
+  const arxiv = useMutation({ mutationFn: (id: string) => api.addArxiv(id, sharing), onSuccess: done, onError: fail });
   const upload = useMutation({ mutationFn: api.uploadPdf, onSuccess: done, onError: fail });
   const busy = arxiv.isPending || upload.isPending;
 
@@ -41,7 +44,10 @@ export function AddPaperDialog({ onAdded }: { onAdded: (id: number) => void }) {
   };
   const submitPdf = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    upload.mutate(new FormData(e.currentTarget));
+    const form = new FormData(e.currentTarget);
+    form.set("visibility", sharing.visibility);
+    sharing.group_ids.forEach((g) => form.append("group_ids", String(g)));
+    upload.mutate(form);
   };
 
   return (
@@ -49,11 +55,12 @@ export function AddPaperDialog({ onAdded }: { onAdded: (id: number) => void }) {
       <DialogTrigger asChild>
         <Button size="sm"><Plus /> Makale ekle</Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Makale ekle</DialogTitle>
           <DialogDescription>arXiv kimliğiyle ya da PDF yükleyerek. Metin parçalanır ve aranabilir olur.</DialogDescription>
         </DialogHeader>
+        <SharingPicker value={sharing} onChange={setSharing} />
         <Tabs defaultValue="arxiv">
           <TabsList className="w-full">
             <TabsTrigger value="arxiv">arXiv</TabsTrigger>

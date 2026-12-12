@@ -35,7 +35,7 @@ services:
     depends_on:
       - backend
     ports:
-      - "127.0.0.1:4400:80"  # no login yet, so not exposed beyond this machine (docs/adr/0006)
+      - "127.0.0.1:4400:80"  # this computer only; to open it to the lab network, put it behind https first
     restart: unless-stopped
 
   # Monitoring: the old platform's lab_monitor, unchanged (monitor/). Its own schema and roles in the same database;

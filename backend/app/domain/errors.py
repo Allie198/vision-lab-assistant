@@ -15,3 +15,11 @@ class ModelUnavailable(RuntimeError):
 
 class SourceUnavailable(RuntimeError):
     """An outside source such as arXiv cannot be reached (502)."""
+
+
+class Unauthorized(PermissionError):
+    """No valid sign-in (401)."""
+
+
+class Forbidden(PermissionError):
+    """Signed in, but not allowed to do this (403)."""

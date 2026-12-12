@@ -20,6 +20,7 @@ class Settings:
     cors_origins: list[str]
     monitor_url: str = ""           # the monitoring service; empty turns the Machines page off
     monitor_identity_key: str = ""  # base64 Ed25519 private key (PEM) that signs who is calling
+    secure_cookie: bool = False     # true when served over https; the session cookie is then never sent over http
 
 
 def get_settings() -> Settings:
@@ -33,4 +34,5 @@ def get_settings() -> Settings:
         cors_origins=[o for o in env("CORS_ORIGINS", "").split(",") if o],
         monitor_url=env("MONITOR_URL", ""),
         monitor_identity_key=env("MONITOR_IDENTITY_KEY", ""),
+        secure_cookie=env("SECURE_COOKIE", "").lower() in {"1", "true", "yes"},
     )

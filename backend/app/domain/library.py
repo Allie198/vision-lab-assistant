@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
+from app.domain.accounts import GroupRef, NoteVisibility, PaperVisibility
 from app.domain.errors import BadInput
 
 CHUNK = 1200
@@ -43,6 +44,9 @@ class PaperSummary:
     pages: int
     added_at: datetime
     notes: int
+    owner: str | None
+    visibility: PaperVisibility
+    mine: bool
 
 
 @dataclass(frozen=True)
@@ -52,6 +56,9 @@ class Note:
     page: int | None
     body: str
     created_at: datetime
+    author: str | None
+    visibility: NoteVisibility
+    mine: bool
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,10 @@ class Paper:
     abstract: str
     pages: int
     added_at: datetime
+    owner: str | None
+    visibility: PaperVisibility
+    mine: bool
+    groups: list[GroupRef]
     notes: list[Note]
 
 

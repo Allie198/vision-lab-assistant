@@ -10,13 +10,14 @@ import { cn } from "@/lib/utils";
 
 import { AddPaperDialog } from "./AddPaperDialog";
 import { PaperDetail } from "./PaperDetail";
+import { VisibilityIcon } from "./SharingPicker";
 
 export function LibraryView() {
   const [selected, setSelected] = useState<number | null>(null);
   const [q, setQ] = useState("");
   const query = useDeferredValue(q.trim());
 
-  const papers = useQuery({ queryKey: ["papers"], queryFn: api.papers });
+  const papers = useQuery({ queryKey: ["papers"], queryFn: () => api.papers() });
   const hits = useQuery({ queryKey: ["search", query], queryFn: () => api.search(query), enabled: query.length > 1 });
   const current = selected ?? papers.data?.[0]?.id ?? null;
 
@@ -61,9 +62,11 @@ export function LibraryView() {
                         className={cn("w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-accent",
                                       current === p.id && "bg-accent")}>
                   <div className="line-clamp-2 text-sm font-medium">{p.title}</div>
-                  <div className="text-muted-foreground mt-0.5 flex gap-2 text-xs">
-                    <span>{p.pages} sayfa</span>
-                    {p.notes > 0 && <span>{p.notes} not</span>}
+                  <div className="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs">
+                    <VisibilityIcon v={p.visibility} className="size-3" />
+                    {!p.mine && p.owner && <span className="truncate">{p.owner}</span>}
+                    <span className="shrink-0">{p.pages} sayfa</span>
+                    {p.notes > 0 && <span className="shrink-0">{p.notes} not</span>}
                     {p.arxiv_id && <span>arXiv</span>}
                   </div>
                 </button>

@@ -6,11 +6,13 @@ Only a fixed set of paths and query values is forwarded. Writes must come from t
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
+from app.domain.accounts import Session
 from app.ports import MonitorGateway
 
 PATHS = re.compile(
@@ -33,15 +35,15 @@ def _same_origin(request: Request) -> None:
         raise HTTPException(403, "cross-site request refused")
 
 
-def build_monitor_router(monitor: MonitorGateway) -> APIRouter:
+def build_monitor_router(monitor: MonitorGateway, who: Callable[..., Session]) -> APIRouter:
     r = APIRouter(prefix="/api/monitor")
 
     @r.get("/status", response_model=MonitorStatus)
-    def status():
+    def status(_: Session = Depends(who)):
         return MonitorStatus(enabled=monitor.enabled)
 
     @r.api_route("/{path:path}", methods=["GET", "POST", "DELETE"], include_in_schema=False)
-    async def forward(path: str, request: Request):
+    async def forward(path: str, request: Request, s: Session = Depends(who)):
         if not monitor.enabled or not PATHS.fullmatch(path):
             raise HTTPException(404)
         if request.method != "GET":
@@ -54,7 +56,7 @@ def build_monitor_router(monitor: MonitorGateway) -> APIRouter:
         body = await request.body()
         if len(body) > MAX_BODY:
             raise HTTPException(413)
-        code, content = await monitor.forward(request.method, path, query, body)
+        code, content = await monitor.forward(s, request.method, path, query, body)
         return Response(content, code, media_type="application/json")
 
     return r

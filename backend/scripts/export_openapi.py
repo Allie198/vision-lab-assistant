@@ -21,7 +21,7 @@ def current_schema() -> dict:
     from app.main import Adapters, create_app
 
     s = Settings("postgresql://unused", "http://unused", "c", "e", [])
-    fake = Adapters(*(MagicMock() for _ in range(6)))  # schema needs no real adapters
+    fake = Adapters(*(MagicMock() for _ in range(8)))  # schema needs no real adapters
     return create_app(s, fake).openapi()
 
 

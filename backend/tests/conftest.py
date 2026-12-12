@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -63,8 +62,9 @@ class FakeMonitor:
         self.enabled = enabled
         self.calls: list[tuple[str, str, dict, bytes]] = []
 
-    async def forward(self, method, path, query, body):
+    async def forward(self, who, method, path, query, body):
         self.calls.append((method, path, query, body))
+        self.who = who
         return 200, b'{"ok": true}'
 
 
@@ -113,11 +113,39 @@ def model():
     return FakeModel()
 
 
+PASSWORD = "correct horse battery"
+
+
 @pytest.fixture
-def client(tmp_path: Path, repo, model):
+def app(repo, model):
     repo.truncate()
     s = Settings(TEST_DB, "http://x", "chat", "embed", [])
-    a = Adapters(repo=repo, embedder=model, chat=model, pdf=PypdfReader(), arxiv=FakeArxiv(), monitor=FakeMonitor())
-    app = create_app(s, a)
+    a = Adapters(repo=repo, groups=repo, accounts=repo, embedder=model, chat=model, pdf=PypdfReader(),
+                 arxiv=FakeArxiv(), monitor=FakeMonitor())
+    return create_app(s, a)
+
+
+@pytest.fixture
+def client(app):
+    """Signed in as the first account, which is the lab admin."""
     with TestClient(app) as c:
+        assert c.post("/api/auth/register", json={"username": "admin", "password": PASSWORD}).status_code == 200
         yield c
+
+
+@pytest.fixture
+def member(app, client):
+    """make('ayse') -> a second client signed in as a newly invited lab member."""
+    made = []
+
+    def make(username: str) -> TestClient:
+        code = client.post("/api/invites").json()["code"]
+        c = TestClient(app)
+        r = c.post("/api/auth/register", json={"username": username, "password": PASSWORD, "invite": code})
+        assert r.status_code == 200, r.text
+        made.append(c)
+        return c
+
+    yield make
+    for c in made:
+        c.close()

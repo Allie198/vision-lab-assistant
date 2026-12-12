@@ -19,7 +19,19 @@ ollama pull qwen3-embedding:0.6b
 docker compose up -d --build
 ```
 
-Tarayıcıda http://127.0.0.1:4400 adresini aç.
+Tarayıcıda http://127.0.0.1:4400 adresini aç. İlk açılan hesap yönetici olur. Diğer üyeler, yöneticinin hesap menüsünden oluşturduğu davet koduyla kayıt olur.
+
+## Hesaplar, gruplar, paylaşım
+
+- **Giriş:** kullanıcı adı ve şifre. Şifre scrypt ile saklanır. Oturum HttpOnly, SameSite=Lax bir çerezde tutulur. Başka siteden gelen yazma istekleri reddedilir. Aynı kullanıcı adına 15 dakikada 10 yanlış şifre girilirse o ad kilitlenir.
+- **Davet:** her kod tek kullanımlıktır ve 7 gün geçerlidir. Veritabanında sadece özeti tutulur.
+- **Makale kimin:** makaleyi ekleyen sahibidir. Sahibi "Tüm lab", "Seçtiğim gruplar" ya da "Yalnızca ben" seçer. Makaleyi bir gruba göndermek onu o grubun akışına da koyar.
+- **Notlar:** ortak (makaleyi gören herkes görür) ya da yalnızca yazana açık.
+- **Gruplar:** her üye grup kurabilir. Kuran kişi sahibidir, üye ekler ve çıkarır. Üyeler gruptan çıkabilir. Grup sayfasında üyeler, gruptaki makaleler ve son hareketler (paylaşılan makaleler, ortak notlar) görünür.
+- **Arama ve sorular** sadece kişinin görebildiği makale ve notlarda çalışır.
+- **Nasıl zorlanıyor:** Postgres row-level security (`backend/migrations/002_accounts_groups.sql`). Backend her isteği `vla_app` rolüyle ve kişinin kimliğiyle çalıştırır, yani sorguda bir filtre unutulsa bile veritabanı görünmeyeni döndürmez. Şifre, oturum ve davet tablolarını bu rol hiç okuyamaz. `backend/tests/test_sharing.py` her gizli şeyi her okuma yolundan arar.
+- **Accounts öncesi veriler:** sahibi olmayan eski makale ve notlar ilk açılan hesaba geçer. İlk hesap, eski "yerel yönetici"nin monitoring kimliğini alır; önceden eklenen makineler görünmeye devam eder.
+- **Https:** uygulama https arkasında sunulursa backend'e `SECURE_COOKIE=true` verin.
 
 ## Yapı
 
@@ -40,7 +52,7 @@ Tarayıcıda http://127.0.0.1:4400 adresini aç.
 - **Makine ekleme:** Makineler sayfası → **Makine ekle**. Servis makineye özel bir SSH anahtarı üretir ve bir satır verir. Bu satırı makinedeki `~/.ssh/authorized_keys` dosyasına eklersin. Anahtar sadece salt-okunur ölçüm betiğini çalıştırabilir. İstersen satırı bir kez şifreyle de ekletebilirsin; şifre saklanmaz.
 - **Ölçüm:** 15 saniyede bir yapılır. Geçmiş Prometheus'ta 90 gün tutulur.
 - **İzinli ağlar:** sadece `--ranges` içindeki adreslere bağlanılır. Değiştirmek için `monitor.env` içindeki `MONITOR_ALLOWED_RANGES` değerini düzenle.
-- **Kimlik:** henüz giriş sistemi yok. Backend her isteği tek bir yerel yönetici adına imzalar (`backend/app/adapters/outbound/monitor_service.py`). Uygulama bu yüzden sadece 127.0.0.1'de açılır.
+- **Kimlik:** backend her isteği giriş yapan kişi adına imzalar (`backend/app/adapters/outbound/monitor_service.py`): hesabın uuid'si, yönetici ya da üye, ve şifrenin en son ne zaman girildiği. Makine eklemek son 5 dakikada girilmiş bir şifre ister; arayüz gerekirse şifreyi tekrar sorar.
 - **Alınmayanlar:** eski platformdaki komut çalıştırma (`lab_exec`), masaüstü programı ve ajan MCP aracı alınmadı. Migration'lar eski şemanın tamamını kurar; o tablolar boş kalır.
 
 ## Testler
@@ -54,6 +66,6 @@ cd backend; ..\.venv\Scripts\python -m pytest -q
 
 ## Bilerek olmayanlar
 
-- **Giriş ve kullanıcı yok.** Ekibe açmadan önce eklenmeli. Eklenince monitoring'deki yerel yönetici gerçek kullanıcıyla değişir.
-- **Özel / ortak not ayrımı yok.**
+- **Bildirim yok.** Gruba makale atılınca e-posta vb. gitmez; akış sadece grup sayfasında.
+- **Şifre sıfırlama yok.** Şifresini unutan için şimdilik veritabanından elle sıfırlamak gerekir.
 - **GraphRAG yok.** Sonraki aşama: arXiv'den CS makalelerini çekip graf kurmak. Önce web'de makale taramayla karşılaştırılıp faydası ölçülmeli. Graf büyürse Neo4j gibi ayrı bir veritabanı düşünülebilir.

@@ -17,8 +17,9 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       fs: { allow: [".."] },
-      // In dev the browser calls /api on Vite, which forwards to the backend.
-      proxy: { "/api": env.VITE_DEV_PROXY || "http://127.0.0.1:8000" },
+      // In dev the browser calls /api on Vite, which forwards to the backend. The Host header is kept as the browser
+      // sent it: the backend refuses writes whose Origin does not match it.
+      proxy: { "/api": { target: env.VITE_DEV_PROXY || "http://127.0.0.1:8000", changeOrigin: false } },
     },
   };
 });

@@ -11,22 +11,29 @@ from dataclasses import dataclass
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.adapters.inbound.http.auth import build_auth, same_site_only
 from app.adapters.inbound.http.monitor import build_monitor_router
 from app.adapters.inbound.http.routes import build_router, install_error_handlers
 from app.adapters.outbound.documents import ArxivApi, PypdfReader
 from app.adapters.outbound.monitor_service import MonitorService
 from app.adapters.outbound.ollama import Ollama
+from app.application.accounts import AccountService
+from app.application.groups import GroupService
 from app.application.library import LibraryService
 from app.application.search import AskService, SearchService
 from app.config import Settings, get_settings
-from app.ports import ArxivSource, ChatModel, Embedder, MonitorGateway, PaperRepository, PdfReader
+from app.ports import (
+    AccountRepository, ArxivSource, ChatModel, Embedder, GroupRepository, MonitorGateway, PaperRepository, PdfReader,
+)
 
 
 @dataclass
 class Adapters:
     """Everything outside the hexagon. Tests pass their own fakes here."""
 
-    repo: PaperRepository
+    repo: PaperRepository  # the Postgres adapter is all three repositories; tests may pass one object too
+    groups: GroupRepository
+    accounts: AccountRepository
     embedder: Embedder
     chat: ChatModel
     pdf: PdfReader
@@ -38,8 +45,9 @@ def default_adapters(s: Settings) -> Adapters:
     from app.adapters.outbound.postgres import PostgresRepository  # imported here so tests need no driver
 
     model = Ollama(s.ollama_url, s.chat_model, s.embed_model)
+    db = PostgresRepository(s.database_url)
     return Adapters(
-        repo=PostgresRepository(s.database_url), embedder=model, chat=model, pdf=PypdfReader(),
+        repo=db, groups=db, accounts=db, embedder=model, chat=model, pdf=PypdfReader(),
         arxiv=ArxivApi(), monitor=MonitorService(s.monitor_url, s.monitor_identity_key),
     )
 
@@ -49,7 +57,9 @@ def create_app(settings: Settings | None = None, adapters: Adapters | None = Non
     owns_adapters = adapters is None  # close only what we opened; tests keep their repo
     a = adapters or default_adapters(s)
 
-    library = LibraryService(a.repo, a.embedder, a.pdf, a.arxiv)
+    accounts = AccountService(a.accounts)
+    groups = GroupService(a.groups)
+    library = LibraryService(a.repo, a.embedder, a.pdf, a.arxiv, groups)
     search = SearchService(a.repo, a.embedder)
     ask = AskService(search, a.chat)
 
@@ -63,6 +73,9 @@ def create_app(settings: Settings | None = None, adapters: Adapters | None = Non
     if s.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=s.cors_origins, allow_methods=["*"], allow_headers=["*"])
     install_error_handlers(app)
-    app.include_router(build_router(library, search, ask))
-    app.include_router(build_monitor_router(a.monitor))
+    app.middleware("http")(same_site_only)
+    auth_router, who = build_auth(accounts, groups, s.secure_cookie)
+    app.include_router(auth_router)
+    app.include_router(build_router(library, search, ask, who))
+    app.include_router(build_monitor_router(a.monitor, who))
     return app
