@@ -9,6 +9,8 @@
 
 Modeller yerelde çalışır (Ollama). Makale ve not verisi dışarı gitmez. arXiv'den ekleme dışında internet gerekmez.
 
+**Dokümanlar:** [mimari](docs/ARCHITECTURE.md), [güvenlik ve gizlilik](docs/SECURITY.md), [işletim: yedek, güncelleme, sık işler](docs/OPERATIONS.md), [kararlar (ADR)](docs/adr/README.md).
+
 ## Çalıştırma
 
 ```powershell
@@ -47,10 +49,11 @@ Tarayıcıda http://127.0.0.1:4400 adresini aç. İlk açılan hesap yönetici o
 - Grafik aynı Postgres'te, Apache AGE eklentisiyle duruyor (`db/Dockerfile`, `backend/migrations/003_graph.sql`). Ayrı bir graf veritabanı yok.
 - **Düğümler:** makaleler ve yazarlar. Yazar adı değil, adın özeti saklanır.
 - **Bağlar:** `WROTE` (yazar → makale) ve `SIMILAR` (her makaleden embedding'i en yakın 5 makaleye; makalenin vektörü parçalarının ortalaması).
-- **Kullanım:** makale sayfasındaki "İlgili makaleler": ortak yazar, doğrudan benzerlik ya da bir benzer makale üzerinden 2 adım.
+- **Kullanım 1:** makale sayfasındaki "İlgili makaleler": ortak yazar, doğrudan benzerlik ya da bir benzer makale üzerinden 2 adım.
+- **Kullanım 2 (GraphRAG, ilk adım):** soru sorulunca en iyi kaynakların makalelerinden grafikte bağlı en fazla 3 makalenin uygun parçası da kaynaklara eklenir ve "İlgili makale olarak eklendi" diye işaretlenir. `GRAPH_IN_ASK=false` ile kapatılır (ADR-0008).
 - **Gizlilik:** AGE tabloları RLS dışında. Grafikte metin yok; her Cypher sorgusu sadece kişinin görebildiği makaleler arasında dolaşır (liste RLS altında çıkarılır) ve sonuçlar yine RLS altında okunur. `backend/tests/test_graph.py` gizli makalenin hem sonuç hem ara adım olarak çıkmadığını dener.
 - Grafik makale eklenince ve silinince güncellenir. Toptan yeniden kurmak için (yönetici): `POST /api/graph/rebuild`.
-- AGE paketi PostgreSQL'in apt deposundan gelir; Postgres 17 için şu an 1.7.0 aday sürümü (`1.7.0~rc0`).
+- AGE paketi PostgreSQL'in apt deposundan gelir. Postgres 17 için şu an sadece aday sürüm (`1.7.0~rc0`) var; kararlı sürüm çıkınca `db/Dockerfile` güncellenmeli (ADR-0007).
 
 ## Monitoring
 
@@ -71,11 +74,12 @@ Tarayıcıda http://127.0.0.1:4400 adresini aç. İlk açılan hesap yönetici o
 cd backend; ..\.venv\Scripts\python -m pytest -q
 ```
 
-- Veritabanı testleri `TEST_DATABASE_URL` ister. Yoksa atlanır. Test veritabanında AGE olmalı: `docker build -t vla-db:age db` ile kurulan imajı kullanın.
+- Veritabanı testleri `TEST_DATABASE_URL` ister. Yoksa atlanır. Test veritabanında AGE olmalı; adım adım komutlar [OPERATIONS.md](docs/OPERATIONS.md#testler) içinde.
 - `monitor/tests` eski platformdaki testlerdir. Çoğu Postgres (`TEST_DB_HOST`, varsayılan `127.0.0.1:55432`) ister; `test_collect` ise Docker ister.
 
 ## Bilerek olmayanlar
 
 - **Bildirim yok.** Gruba makale atılınca e-posta vb. gitmez; akış sadece grup sayfasında.
 - **Şifre sıfırlama yok.** Şifresini unutan için şimdilik veritabanından elle sıfırlamak gerekir.
-- **GraphRAG yok.** Grafik şimdilik sadece "İlgili makaleler" için. Sorulara cevap verirken kullanılmıyor; yöntem, veri seti gibi varlıklar da çıkarılmıyor. Sonraki adım bunlar ya da arXiv kataloğunun grafiği.
+- **GraphRAG'in sadece ilk adımı var.** Yöntem, veri seti gibi varlıklar çıkarılmıyor; topluluk özetleri yok. Grafikli soru-cevabın faydası henüz bir soru setiyle ölçülmedi.
+- Tam liste ve gerekçeler: [ADR-0010](docs/adr/0010-what-we-left-out.md).
